@@ -1,1 +1,0 @@
-self.__REACT_LOADABLE_MANIFEST='{"app/page.tsx -> @/components/ChatPanel":{"id":6552,"files":["static/chunks/552.648d1b5607df0090.js"]}}';

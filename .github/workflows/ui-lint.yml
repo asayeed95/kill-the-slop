@@ -1,0 +1,44 @@
+name: UI Lint
+
+on:
+  pull_request:
+    paths:
+      - 'src/**/*.tsx'
+      - 'src/**/*.ts'
+      - 'src/**/*.css'
+
+jobs:
+  ui-lint:
+    name: ui-ux-pro-max lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - run: npm ci
+
+      - name: Run uipro lint
+        run: npx uipro-cli lint src/
+        # Exits non-zero on Critical or High findings → blocks the PR
+
+      - name: Annotate findings as PR comments
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { execSync } = require('child_process')
+            const output = execSync('npx uipro-cli lint src/ --json').toString()
+            const findings = JSON.parse(output)
+            const body = findings
+              .map(f => `**[${f.severity}] ${f.rule}** — \`${f.file}:${f.line}\`\n${f.message}\n> Fix: ${f.fix}`)
+              .join('\n\n---\n\n')
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `## UI Lint Findings\n\n${body}`
+            })
